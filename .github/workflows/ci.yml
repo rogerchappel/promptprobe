@@ -63,8 +63,13 @@ jobs:
           set -euo pipefail
 
           if [ ! -f package.json ]; then
-            echo "No package.json found; skipping Node checks."
-            exit 0
+            echo "Required package.json is missing; refusing to skip Node checks." >&2
+            exit 1
+          fi
+
+          if [ ! -f package-lock.json ]; then
+            echo "Required package-lock.json is missing; npm ci cannot run." >&2
+            exit 1
           fi
 
           npm ci
