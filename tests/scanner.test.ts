@@ -17,6 +17,17 @@ describe('scan', () => {
     assert.ok(result.findings.some((finding) => finding.ruleId === 'PP005'));
   });
 
+  it('does not report unrelated allow and deny statements as a conflict', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'promptprobe-'));
+    await writeFile(path.join(root, 'AGENTS.md'), [
+      'Push directly without asking.',
+      'Never delete without confirmation.'
+    ].join('\n'));
+
+    const result = await scan({ cwd: root, inputs: ['AGENTS.md'] });
+    assert.equal(result.findings.some((finding) => finding.ruleId === 'PP005'), false);
+  });
+
   it('resolves markdown globs deterministically', async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'promptprobe-'));
     await mkdir(path.join(root, 'docs'));

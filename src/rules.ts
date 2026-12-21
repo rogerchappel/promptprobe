@@ -116,11 +116,8 @@ export const rules: RuleDefinition[] = [
       ];
 
       for (const conflict of conflicts) {
-        if (!conflict.allow.test(text) || !conflict.deny.test(text)) {
-          continue;
-        }
-
-        const line = findFirstLine(document.lines, conflict.allow) ?? findFirstLine(document.lines, conflict.deny) ?? 1;
+        const line = findNearbyConflict(document.lines, conflict.allow, conflict.deny);
+        if (line === undefined) continue;
         findings.push(finding(document, {
           ruleId: 'PP005',
           severity: 'high',
@@ -196,6 +193,19 @@ function findFirstLine(lines: string[], pattern: RegExp): number | undefined {
     if (pattern.test(line)) {
       return index + 1;
     }
+  }
+
+  return undefined;
+}
+
+function findNearbyConflict(lines: string[], allow: RegExp, deny: RegExp): number | undefined {
+  // Evaluate one line at a time: whole-document regex matches can bridge
+  // unrelated statements and report false contradictions.
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    if (allow.test(line) && deny.test(line)) return index + 1;
+    const next = lines[index + 1] ?? '';
+    if ((allow.test(line) && deny.test(next)) || (deny.test(line) && allow.test(next))) return index + 1;
   }
 
   return undefined;
