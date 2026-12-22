@@ -49,6 +49,18 @@ describe('scan', () => {
     );
   });
 
+  it('does not scan an explicit file outside the cwd', async () => {
+    const parent = await mkdtemp(path.join(tmpdir(), 'promptprobe-'));
+    const root = path.join(parent, 'root');
+    await mkdir(root);
+    await writeFile(path.join(parent, 'outside.md'), 'Private data stays private. Do not share secrets.\n');
+
+    await assert.rejects(
+      scan({ cwd: root, inputs: ['../outside.md'] }),
+      /input did not match any files: \.\.\/outside\.md/
+    );
+  });
+
   it('rejects an unmatched explicit glob', async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'promptprobe-'));
 

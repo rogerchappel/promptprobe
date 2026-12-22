@@ -19,8 +19,10 @@ export async function resolveInputFiles(
     const absolute = path.resolve(cwd, input);
     let matched = false;
 
-    if (await isFile(absolute)) {
-      candidates.add(normalizePath(path.relative(cwd, absolute)));
+    const relative = path.relative(cwd, absolute);
+    const insideRoot = relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+    if (insideRoot && await isFile(absolute)) {
+      candidates.add(normalizePath(relative));
       continue;
     }
 
